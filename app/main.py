@@ -1,22 +1,34 @@
+from contextlib import asynccontextmanager
 from datetime import date, datetime
+from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlencode
 import secrets
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
 
 from .data import dashboard_data
 from .charts import CHARTS, chart_svg
 from .google_health import AUTHORIZE_URL, HealthAPIError, SCOPES, connection
+from .live_heart_rate import LiveHeartRateBusy, UnknownDevice, live_heart_rate
 
 
 ROOT = Path(__file__).resolve().parent
 CALLBACK_URL = "http://localhost:8765/auth/google/callback"
-app = FastAPI(title="Daily Pulse", version="0.1.0")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    await live_heart_rate.stop()
+
+
+app = FastAPI(title="Daily Pulse", version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "templates")
 
@@ -154,6 +166,61 @@ async def disconnect(request: Request) -> RedirectResponse:
         raise HTTPException(status_code=403, detail="Invalid origin")
     connection.disconnect()
     return RedirectResponse("/", status_code=303)
+
+
+def require_local(request: Request) -> None:
+    """Allow live heart rate only from this computer's own Daily Pulse page."""
+    try:
+        local_client = request.client is not None and ip_address(request.client.host).is_loopback
+    except ValueError:
+        local_client = False
+    # Checking the Host header stops DNS rebinding; checking Origin stops cross-site requests.
+    if not local_client or request.url.hostname not in {"localhost", "127.0.0.1"}:
+        raise HTTPException(status_code=403, detail="Live heart rate is only available on this computer")
+    origin = request.headers.get("origin")
+    if (origin is None and request.method != "GET") or (
+            origin is not None and origin != f"http://{request.headers.get('host')}"):
+        raise HTTPException(status_code=403, detail="Invalid origin")
+
+
+class LiveDevice(BaseModel):
+    device_id: str
+
+
+def live_response(status_code: int = 200) -> JSONResponse:
+    return JSONResponse(live_heart_rate.snapshot(), status_code=status_code,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/live-heart-rate", dependencies=[Depends(require_local)])
+async def live_status() -> JSONResponse:
+    return live_response()
+
+
+@app.post("/api/live-heart-rate/scan", dependencies=[Depends(require_local)])
+async def live_scan() -> JSONResponse:
+    try:
+        await live_heart_rate.scan()
+    except LiveHeartRateBusy:
+        raise HTTPException(status_code=409, detail="Already scanning or connected")
+    return live_response(202)
+
+
+@app.post("/api/live-heart-rate/connect", dependencies=[Depends(require_local)])
+async def live_connect(device: LiveDevice) -> JSONResponse:
+    try:
+        await live_heart_rate.connect(device.device_id)
+    except LiveHeartRateBusy:
+        raise HTTPException(status_code=409, detail="Already scanning or connected")
+    except UnknownDevice:
+        raise HTTPException(status_code=404, detail="Device not found; scan again")
+    return live_response(202)
+
+
+@app.post("/api/live-heart-rate/stop", dependencies=[Depends(require_local)])
+async def live_stop() -> JSONResponse:
+    await live_heart_rate.stop()
+    return live_response()
 
 
 @app.get("/healthz")

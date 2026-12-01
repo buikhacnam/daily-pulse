@@ -48,10 +48,27 @@ def test_page_and_health_endpoint():
     page = get("/")
     assert page.status_code == 200
     assert "/api/charts/steps.svg?days=7" in page.text
-    assert "<script" not in page.text
+    # Only the live heart rate card uses JavaScript; everything else is server-rendered.
+    assert page.text.count("<script") == 1
+    assert '<script type="module" src="/static/live-heart-rate.js"></script>' in page.text
     assert "Loading…" not in page.text
     assert get("/healthz").json() == {"status": "ok"}
     assert get("/api/status").json()["connected"] is False
+
+
+def test_live_heart_rate_card_and_script_are_served():
+    page = get("/")
+    assert 'id="live-heart-rate"' in page.text
+    for name in ("bpm", "status", "devices", "button", "fullscreen", "line", "range"):
+        assert page.text.count(f'data-live="{name}"') == 1
+    assert 'id="live-monitor"' in page.text
+    for name in ("status", "clock", "exit", "sweep", "heart", "bpm", "trend", "low", "average", "high"):
+        assert page.text.count(f'data-monitor="{name}"') == 1
+    assert "Not an ECG" in page.text
+    for name in ("live-heart-rate.js", "live-monitor.js"):
+        script = get(f"/static/{name}")
+        assert script.status_code == 200
+        assert "javascript" in script.headers["content-type"]
 
 
 def test_server_rendered_range_has_values_and_daily_details():
