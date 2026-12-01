@@ -39,6 +39,31 @@ Click **Full screen** for a hospital-style monitor, and press **Esc** or click *
 
 Readings from the last minute are kept in the server's memory and shown on the page. They aren't saved or sent to Google. The live heart rate API only accepts requests made on this computer through `localhost` or `127.0.0.1`, and blocks connection requests from other websites. Other programs on this computer could still access it. Don't put the app behind a proxy, which could make remote requests look local. Run only one server process. This feature isn't for medical use.
 
+## Sunrise ride
+
+A first-person bike ride through a continuous cycle of night, sunrise, day and sunset, powered by your heart rate. It keeps going until you end it. This first version is for testing how the ride feels. It's built with TypeScript and Three.js, and needs Node.js 22.18+ to build:
+
+```bash
+cd ride
+npm ci
+npm run build
+```
+
+1. Connect your sensor in the **Live heart rate** card, then open <http://localhost:8765/ride> on the same computer.
+2. Enter your resting heart rate, max heart rate and an upper limit that's right for you. If Google Health is connected, your latest resting heart rate is filled in. Demo data is never used.
+3. Start the ride. It's hands-free from there. To try it without a sensor, use the simulated heart rate, which is always labelled.
+
+- **Speed** depends on your heart rate, the slope and momentum. Going above the target zone doesn't make you faster. Heart rate alone can't tell when you stop pedaling.
+- **Flow** builds in the target zone and fades slowly outside it. The target isn't shown during the ride, so watch the flow bar to see how you're doing. After each new section starts, you have 35 seconds for your heart rate to catch up before flow can fade. Going above your upper limit always makes flow fade and turns the heart rate panel red. Targets never go above that limit.
+- **The road** is a loop that takes about 10 minutes, with two climbs, two descents and flatter stretches. It repeats with no visible join. Only the first section of the first lap is a warm-up; on later laps, it's an easy valley road.
+- **The sky** takes about 10 minutes for a full day at full flow, starting shortly before sunrise. More flow brings the next sunrise or sunset sooner and makes it glow more. At night, flow also brings out fireflies. The sky always moves forward while you ride, so less flow only means a longer wait.
+- **Ending:** the ride doesn't stop by itself or add a cool-down. Cool down first, then click **End ride** to see your summary.
+- **Lost signal:** readings expire after 10 seconds. The bike then coasts to a stop, and scoring and the sky pause until readings return.
+
+Rides aren't saved. Your three numbers are saved in this browser only if you choose **Remember these numbers**; to remove them, untick it and start a live ride. Turn on **Reduce motion** for a narrower view without wind streaks or moving handlebars. Stop if you feel unwell or motion sick. This is a game and isn't for medical use.
+
+To work on the ride, keep the Daily Pulse server running, run `npm run dev` in `ride/`, and open <http://127.0.0.1:5173>. The development server forwards API requests to Daily Pulse, so keep it on `127.0.0.1` and don't make it available to your network. You can change how the ride feels in `TUNING` in `ride/src/sim.ts`, change the route in `ride/src/route.ts`, and change the day cycle in `ride/src/sky.ts`. Run `npm run build` again to update `/ride`.
+
 ## API and checks
 
 - `GET /api/summary?date=YYYY-MM-DD` — daily metrics.
@@ -46,3 +71,4 @@ Readings from the last minute are kept in the server's memory and shown on the p
 - `GET /api/charts/steps.svg?days=7` — example server-rendered chart.
 - `uv run pytest` — run the API and sample-data tests.
 - `node --test tests/live_heart_rate.test.mjs` — run the live heart rate chart and monitor tests (requires Node.js 22.7+).
+- `npm test` and `npm run check` in `ride/` — test the ride logic and check its types.
