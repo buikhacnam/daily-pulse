@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1226">
+  <title>Sunrise ride — Daily Pulse</title>
+</head>
+<body>
+  <canvas id="view" aria-hidden="true"></canvas>
+
+  <main class="panel" id="start">
+    <a class="back" href="/">← Daily Pulse</a>
+    <h1>Chase the sun</h1>
+    <p>Ride a mountain loop from night to sunrise, sunset and back to night, for as long as you like. Your heart rate powers the bike. A steady effort that suits each section builds flow, which brings the next sunrise or sunset sooner.</p>
+    <form id="profile" novalidate>
+      <div class="fields">
+        <label>Resting <input name="resting" type="number" inputmode="numeric" min="30" max="120" required></label>
+        <label>Max <input name="max" type="number" inputmode="numeric" min="100" max="230" required></label>
+        <label>Your upper limit <input name="limit" type="number" inputmode="numeric" min="60" max="230" required></label>
+      </div>
+      <p class="hint" id="resting-note">All in bpm. Targets never go above your upper limit, so choose one that's right for you.</p>
+      <label class="check"><input name="remember" type="checkbox"> Remember these numbers in this browser</label>
+      <label class="check"><input name="reduced" type="checkbox"> Reduce motion (narrower view, no wind streaks or steering)</label>
+      <p class="problem" id="problem" role="alert"></p>
+      <p class="sensor"><span id="sensor-dot"></span><span id="sensor" role="status">Checking for your heart rate sensor…</span></p>
+      <div class="actions">
+        <button type="submit">Start with live heart rate</button>
+        <button type="button" class="secondary" id="simulate">Try it with simulated heart rate</button>
+      </div>
+    </form>
+    <p class="hint">You can start pedaling straight away: it's hands-free until you end the ride. It keeps going until then, so take breaks when you need them and cool down before you stop. This is a game, not medical guidance. Stop if you feel unwell or motion sick.</p>
+    <noscript>This ride needs JavaScript.</noscript>
+  </main>
+
+  <section id="hud" aria-label="Ride" hidden>
+    <div class="box heart">
+      <span class="badge" id="source"></span>
+      <div class="bpm"><strong id="bpm">—</strong><span>bpm</span></div>
+    </div>
+    <div class="box pace">
+      <div class="speed"><strong id="speed">0</strong><span>km/h</span></div>
+      <div class="flow-label"><span>Flow</span><span id="flow-value">0%</span></div>
+      <div class="flow" aria-hidden="true"><i id="flow"></i></div>
+    </div>
+    <div class="box course">
+      <div class="course-label"><span id="section"></span><span id="clock">0:00</span></div>
+      <svg viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path id="hills"></path><path id="ridden"></path><line id="here" y1="0" y2="60"></line></svg>
+    </div>
+    <p class="sr-only" id="announce" role="status"></p>
+    <button class="secondary end" id="end" type="button">End ride</button>
+    <form class="box simulator" id="simulator" hidden>
+      <strong>Simulator</strong>
+      <label class="check"><input id="auto" type="checkbox" checked> Follow the target zone</label>
+      <label>Effort <input id="effort" type="range" min="0" max="100" value="50" disabled></label>
+      <label class="check"><input id="drop" type="checkbox"> Drop the signal</label>
+      <label class="check"><input id="fast" type="checkbox"> Run at 10× speed</label>
+    </form>
+  </section>
+
+  <section class="panel" id="summary" aria-labelledby="summary-title" hidden>
+    <span class="badge" id="summary-source"></span>
+    <h2 id="summary-title" tabindex="-1">Ride complete</h2>
+    <dl>
+      <div><dt>Sunrises</dt><dd id="sum-sunrises">0</dd></div>
+      <div><dt>Sunsets</dt><dd id="sum-sunsets">0</dd></div>
+      <div><dt>Time in zone</dt><dd id="sum-zone">—</dd></div>
+      <div><dt>Best recovery</dt><dd id="sum-recovery">—</dd></div>
+      <div><dt>Riding time</dt><dd id="sum-time">—</dd></div>
+      <div><dt>Distance</dt><dd id="sum-distance">—</dd></div>
+    </dl>
+    <p class="hint">Time in zone leaves out signal gaps and time outside the zone while your heart rate was catching up. Best recovery is your biggest drop from a peak on any one descent. This ride wasn't saved. Keep pedaling gently to cool down.</p>
+    <div class="actions">
+      <button id="again" type="button">Ride again</button>
+      <a class="button secondary" href="/">Back to Daily Pulse</a>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

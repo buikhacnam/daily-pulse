@@ -7,7 +7,7 @@ import secrets
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -19,6 +19,7 @@ from .live_heart_rate import LiveHeartRateBusy, UnknownDevice, live_heart_rate
 
 
 ROOT = Path(__file__).resolve().parent
+RIDE_PAGE = ROOT / "static" / "ride" / "index.html"
 CALLBACK_URL = "http://localhost:8765/auth/google/callback"
 
 
@@ -221,6 +222,18 @@ async def live_connect(device: LiveDevice) -> JSONResponse:
 async def live_stop() -> JSONResponse:
     await live_heart_rate.stop()
     return live_response()
+
+
+@app.get("/ride", include_in_schema=False)
+async def ride() -> Response:
+    if not RIDE_PAGE.is_file():
+        return HTMLResponse(
+            "<!doctype html><html lang=\"en\"><title>Ride not built</title><h1>The ride isn't built yet</h1>"
+            "<p>In the <code>ride</code> folder, run <code>npm ci</code> and then "
+            "<code>npm run build</code>. Then reload this page.</p>"
+            "<p><a href=\"/\">Back to Daily Pulse</a></p></html>", status_code=503)
+    # Always check for a new build, because the script names change each time.
+    return FileResponse(RIDE_PAGE, media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/healthz")

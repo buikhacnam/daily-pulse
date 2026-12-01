@@ -6,6 +6,7 @@ import httpx
 from app.data import dashboard_data
 from app.charts import chart_svg
 from app.google_health import GoogleHealthConnection, normalize_dashboard, sleep_end_date
+from app import main
 from app.main import app
 
 
@@ -69,6 +70,21 @@ def test_live_heart_rate_card_and_script_are_served():
         script = get(f"/static/{name}")
         assert script.status_code == 200
         assert "javascript" in script.headers["content-type"]
+
+
+def test_ride_page_is_linked_and_served_once_built(monkeypatch, tmp_path):
+    assert 'href="/ride"' in get("/").text
+    page = tmp_path / "index.html"
+    monkeypatch.setattr(main, "RIDE_PAGE", page)
+    missing = get("/ride")
+    assert missing.status_code == 503
+    assert "npm run build" in missing.text
+    page.write_text("<title>Sunrise ride</title>")
+    built = get("/ride")
+    assert built.status_code == 200
+    assert built.headers["content-type"].startswith("text/html")
+    assert built.headers["cache-control"] == "no-cache"
+    assert "Sunrise ride" in built.text
 
 
 def test_server_rendered_range_has_values_and_daily_details():
