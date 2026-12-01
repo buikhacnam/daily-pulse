@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f7f8f4">
   <title>Daily Pulse — Health overview</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/live-heart-rate.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -35,6 +36,24 @@
           </div>
         </section>
 
+        <section class="live" aria-labelledby="live-heading"><div class="section-heading"><div><span class="section-kicker">RIGHT NOW</span><h2 id="live-heading">Live heart rate</h2></div><span class="section-note">Direct from your Bluetooth device</span></div>
+          <article class="live-card" id="live-heart-rate" data-state="idle">
+            <div class="live-reading">
+              <div class="metric-value"><span data-live="bpm">—</span><small> bpm</small></div>
+              <p class="live-status" data-live="status" role="status">Not connected</p>
+              <div class="live-devices" data-live="devices" role="group" aria-label="Nearby heart rate devices"></div>
+              <button class="connect-button" data-live="button" type="button" disabled>Connect live HR</button>
+              <button class="connect-button secondary" data-live="fullscreen" type="button" hidden>⛶ Full screen</button>
+              <noscript><p class="live-status">Live heart rate needs JavaScript. The rest of the dashboard works without it.</p></noscript>
+            </div>
+            <div class="live-chart">
+              <svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Live heart rate over the last 60 seconds"><path data-live="line" d=""></path></svg>
+              <div class="live-axis"><span>60 seconds ago</span><span data-live="range">No readings yet</span><span>Now</span></div>
+            </div>
+            <p class="live-note">Readings stay on this computer. Only the last minute is kept in memory, and nothing is saved. Your device stays connected until you disconnect it or stop Daily Pulse, even if you close this tab. Not for medical use.</p>
+          </article>
+        </section>
+
         <section class="trends" aria-labelledby="trends-heading"><div class="section-heading"><div><span class="section-kicker">YOUR TRENDS</span><h2 id="trends-heading">The bigger picture</h2></div><nav class="range-control" aria-label="Chart date range"><a href="/?days=7" class="{{ 'selected' if days == 7 else '' }}" {% if days == 7 %}aria-current="page"{% endif %}>7 days</a><a href="/?days=30" class="{{ 'selected' if days == 30 else '' }}" {% if days == 30 %}aria-current="page"{% endif %}>30 days</a></nav></div>
           <div class="chart-grid">
             <article class="chart-card"><div class="chart-header"><div><div class="chart-icon green">↗</div><h3>Daily steps</h3><p>Movement over time</p></div><span class="chart-total">{{ steps_average }}<small> avg / day</small></span></div><div class="chart"><img src="/api/charts/steps.svg?days={{ days }}" alt="Daily steps chart for the last {{ days }} days"></div><details><summary>View daily steps</summary><ul>{% for entry in entries %}<li><time>{{ entry.date }}</time><span>{{ display_number(entry.steps) }} steps</span></li>{% endfor %}</ul></details></article>
@@ -46,6 +65,36 @@
         <footer>Daily Pulse <span>·</span> Personal health overview <span>·</span> Sample data for preview</footer>
       </div>
     </main>
+  </div>
+
+  <div class="monitor no-signal" id="live-monitor" role="dialog" aria-modal="true" aria-labelledby="monitor-title" hidden>
+    <header class="monitor-top">
+      <h2 id="monitor-title">Daily Pulse <span>Live heart rate</span></h2>
+      <p class="monitor-status" data-monitor="status" role="status">Not connected</p>
+      <span class="monitor-clock" data-monitor="clock"></span>
+      <button class="monitor-exit" data-monitor="exit" type="button">Exit</button>
+    </header>
+    <div class="monitor-wave">
+      <span class="monitor-label">Simulated pulse · Not an ECG</span>
+      <canvas data-monitor="sweep" aria-hidden="true"></canvas>
+      <span class="monitor-nosignal" aria-hidden="true">NO SIGNAL</span>
+      <span class="monitor-still">Pulse animation is off because your device is set to reduce motion.</span>
+    </div>
+    <div class="monitor-rate">
+      <span class="monitor-label">Heart rate <span class="monitor-heart" data-monitor="heart" aria-hidden="true">♥</span></span>
+      <span class="monitor-bpm" data-monitor="bpm">—</span>
+      <span class="monitor-unit">BPM</span>
+    </div>
+    <div class="monitor-trend">
+      <span class="monitor-label">Heart rate · Last 60 seconds</span>
+      <svg viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Heart rate over the last 60 seconds"><path data-monitor="trend" d=""></path></svg>
+    </div>
+    <dl class="monitor-stats">
+      <div><dt>Low</dt><dd data-monitor="low">—</dd></div>
+      <div><dt>Avg</dt><dd data-monitor="average">—</dd></div>
+      <div><dt>High</dt><dd data-monitor="high">—</dd></div>
+    </dl>
+    <p class="monitor-note">The moving pulse is an animation timed to your BPM, not a recording of your heartbeat. No alarms. Not for medical use.</p>
   </div>
 </body>
 </html>
